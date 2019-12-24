@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RouteRelief sample" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Ridge Loop</name>
+    <trkseg>
+      <trkpt lat="40.0100" lon="-105.2850"><ele>1710</ele></trkpt>
+      <trkpt lat="40.0112" lon="-105.2820"><ele>1742</ele></trkpt>
+      <trkpt lat="40.0128" lon="-105.2785"><ele>1780</ele></trkpt>
+      <trkpt lat="40.0148" lon="-105.2760"><ele>1825</ele></trkpt>
+      <trkpt lat="40.0170" lon="-105.2775"><ele>1848</ele></trkpt>
+      <trkpt lat="40.0182" lon="-105.2810"><ele>1812</ele></trkpt>
+      <trkpt lat="40.0170" lon="-105.2848"><ele>1774</ele></trkpt>
+      <trkpt lat="40.0148" lon="-105.2868"><ele>1740</ele></trkpt>
+      <trkpt lat="40.0128" lon="-105.2862"><ele>1722</ele></trkpt>
+      <trkpt lat="40.0100" lon="-105.2850"><ele>1710</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
