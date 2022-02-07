@@ -1,4 +1,4 @@
-"""Tile fitting and inverse-distance weighted height fields for RouteRelief."""
+"""Tile fitting, IDW height fields and closed terrain mesh construction for RouteRelief."""
 import math
 
 from track_io import TrackError, project_track
@@ -87,3 +87,57 @@ class HeightField:
             raise ReliefError("elevation data is flat; relief needs elevation change")
         span = high - low
         return cls(nx, ny, [(value - low) / span for value in raw])
+
+
+def _terrain_mesh(heightfield, width_mm, base_mm, relief_mm, resolution):
+    n = resolution
+    top = []
+    bottom = []
+    for j in range(n):
+        y = width_mm * j / (n - 1)
+        for i in range(n):
+            x = width_mm * i / (n - 1)
+            z = base_mm + relief_mm * heightfield.sample(x / width_mm, y / width_mm)
+            top.append((x, y, z))
+            bottom.append((x, y, 0.0))
+    vertices = top + bottom
+    count = n * n
+
+    def t(i, j):
+        return j * n + i
+
+    def b(i, j):
+        return count + j * n + i
+
+    faces = []
+    for j in range(n - 1):
+        for i in range(n - 1):
+            faces.append((t(i, j), t(i + 1, j), t(i + 1, j + 1), t(i, j + 1)))
+            faces.append((b(i, j), b(i, j + 1), b(i + 1, j + 1), b(i + 1, j)))
+    for i in range(n - 1):
+        faces.append((t(i + 1, 0), t(i, 0), b(i, 0), b(i + 1, 0)))
+        faces.append((t(i, n - 1), t(i + 1, n - 1), b(i + 1, n - 1), b(i, n - 1)))
+    for j in range(n - 1):
+        faces.append((t(0, j), t(0, j + 1), b(0, j + 1), b(0, j)))
+        faces.append((t(n - 1, j + 1), t(n - 1, j), b(n - 1, j), b(n - 1, j + 1)))
+    return {"vertices": vertices, "faces": faces}
+
+
+def build_relief(track, width_mm=120.0, base_mm=1.6, relief_mm=4.0, resolution=49, margin_mm=5.0, power=2.0):
+    if width_mm <= 2.0 * margin_mm or base_mm <= 0 or relief_mm <= 0:
+        raise ReliefError("width, margin, base and relief must define a positive tile")
+    if not isinstance(resolution, int) or isinstance(resolution, bool) or not 5 <= resolution <= 401:
+        raise ReliefError("resolution must be an integer from 5 to 401")
+    projected = project_track(track)
+    tile_metric, meta = fit_track(projected, width_mm, margin_mm)
+    elevations = [point.ele for point in track.points]
+    heightfield = HeightField.from_points(tile_metric, elevations, resolution, resolution, width_mm, power)
+    terrain = _terrain_mesh(heightfield, width_mm, base_mm, relief_mm, resolution)
+    return {
+        "terrain": terrain,
+        "meta": {
+            "tile_width_mm": round(width_mm, 3), "resolution": resolution,
+            "terrain_vertices": len(terrain["vertices"]), "elevation_min_m": round(min(elevations), 2),
+            "elevation_max_m": round(max(elevations), 2), "base_mm": base_mm, "relief_mm": relief_mm,
+        },
+    }
