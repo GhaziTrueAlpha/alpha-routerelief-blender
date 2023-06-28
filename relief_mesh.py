@@ -1,7 +1,7 @@
-"""Tile fitting, IDW height fields and closed terrain mesh construction for RouteRelief."""
+"""Tile fitting, IDW height fields, closed terrain and draped ribbon meshes for RouteRelief."""
 import math
 
-from track_io import TrackError, project_track
+from track_io import TrackError, project_track, resample_polyline, track_distance
 
 
 class ReliefError(ValueError):
@@ -123,9 +123,48 @@ def _terrain_mesh(heightfield, width_mm, base_mm, relief_mm, resolution):
     return {"vertices": vertices, "faces": faces}
 
 
-def build_relief(track, width_mm=120.0, base_mm=1.6, relief_mm=4.0, resolution=49, margin_mm=5.0, power=2.0):
-    if width_mm <= 2.0 * margin_mm or base_mm <= 0 or relief_mm <= 0:
-        raise ReliefError("width, margin, base and relief must define a positive tile")
+def _ribbon_mesh(points, heightfield, width_mm, base_mm, relief_mm, ribbon_width_mm, ribbon_thickness_mm):
+    if len(points) < 2:
+        raise ReliefError("route needs at least two ribbon sections")
+    vertices = []
+    half = ribbon_width_mm / 2.0
+    last_normal = (0.0, 1.0)
+    for k, (x, y) in enumerate(points):
+        previous = points[k - 1] if k > 0 else points[k]
+        following = points[k + 1] if k + 1 < len(points) else points[k]
+        tx = following[0] - previous[0]
+        ty = following[1] - previous[1]
+        length = math.hypot(tx, ty)
+        if length < 1e-9:
+            nx, ny = last_normal
+        else:
+            nx, ny = -ty / length, tx / length
+            last_normal = (nx, ny)
+        z = base_mm + relief_mm * heightfield.sample(x / width_mm, y / width_mm)
+        z_low = z + 0.05
+        z_high = z_low + ribbon_thickness_mm
+        lx, ly = x + nx * half, y + ny * half
+        rx, ry = x - nx * half, y - ny * half
+        vertices.extend([(lx, ly, z_high), (rx, ry, z_high), (rx, ry, z_low), (lx, ly, z_low)])
+    faces = []
+    for k in range(len(points) - 1):
+        b = 4 * k
+        faces.append((b, b + 1, b + 5, b + 4))
+        faces.append((b + 1, b + 2, b + 6, b + 5))
+        faces.append((b + 2, b + 3, b + 7, b + 6))
+        faces.append((b + 3, b, b + 4, b + 7))
+    last = 4 * (len(points) - 1)
+    faces.append((0, 3, 2, 1))
+    faces.append((last + 1, last + 2, last + 3, last))
+    return {"vertices": vertices, "faces": faces}
+
+
+def build_relief(track, width_mm=120.0, base_mm=1.6, relief_mm=4.0, resolution=49, margin_mm=5.0, ribbon_width_mm=2.4, ribbon_thickness_mm=0.45, power=2.0):
+    for label, value in (("width_mm", width_mm), ("base_mm", base_mm), ("relief_mm", relief_mm), ("margin_mm", margin_mm), ("ribbon_width_mm", ribbon_width_mm), ("ribbon_thickness_mm", ribbon_thickness_mm), ("power", power)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+            raise ReliefError(label + " must be a positive finite number")
+    if width_mm <= 2.0 * margin_mm:
+        raise ReliefError("tile width must exceed twice the margin")
     if not isinstance(resolution, int) or isinstance(resolution, bool) or not 5 <= resolution <= 401:
         raise ReliefError("resolution must be an integer from 5 to 401")
     projected = project_track(track)
@@ -133,11 +172,20 @@ def build_relief(track, width_mm=120.0, base_mm=1.6, relief_mm=4.0, resolution=4
     elevations = [point.ele for point in track.points]
     heightfield = HeightField.from_points(tile_metric, elevations, resolution, resolution, width_mm, power)
     terrain = _terrain_mesh(heightfield, width_mm, base_mm, relief_mm, resolution)
+    spacing_m = max(1.0, width_mm / 40.0)
+    route_metric = resample_polyline(projected, spacing_m)
+    route_tile = [
+        (meta["offset_x"] + (x - meta["min_x"]) * meta["scale"], meta["offset_y"] + (y - meta["min_y"]) * meta["scale"])
+        for x, y in route_metric
+    ]
+    ribbon = _ribbon_mesh(route_tile, heightfield, width_mm, base_mm, relief_mm, ribbon_width_mm, ribbon_thickness_mm)
     return {
-        "terrain": terrain,
+        "terrain": terrain, "ribbon": ribbon,
         "meta": {
             "tile_width_mm": round(width_mm, 3), "resolution": resolution,
-            "terrain_vertices": len(terrain["vertices"]), "elevation_min_m": round(min(elevations), 2),
-            "elevation_max_m": round(max(elevations), 2), "base_mm": base_mm, "relief_mm": relief_mm,
+            "route_length_m": round(track_distance(projected), 1), "route_sections": len(route_tile) - 1,
+            "terrain_vertices": len(terrain["vertices"]), "ribbon_vertices": len(ribbon["vertices"]),
+            "elevation_min_m": round(min(elevations), 2), "elevation_max_m": round(max(elevations), 2),
+            "base_mm": base_mm, "relief_mm": relief_mm,
         },
     }
