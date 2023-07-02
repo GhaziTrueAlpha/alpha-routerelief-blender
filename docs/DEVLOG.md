@@ -3,3 +3,6 @@
 ## v0.4.0 — 2020-06-20
 - capture routerelief: add closed terrain tile mesh builder implementation notes in DEVLOG
 
+## v0.7.0 — 2023-07-02
+- expand routerelief: add binary STL exporter and headless CLI implementation notes in DEVLOG
+

@@ -4,13 +4,15 @@
 
 **Stack:** CAD - Blender
 
-**Status:** v0.4.0 development checkpoint (2020-06-20)
+**Status:** v0.7.0 development checkpoint (2023-07-02)
 
 ## Recent checkpoints
-- v0.1.0 (2019-12-24): routerelief: add GPX parser and ridge-loop sample track
 - v0.2.0 (2020-04-09): routerelief: add CSV tracks projection and polyline resampling
 - v0.3.0 (2020-06-17): routerelief: add tile fitting and IDW height field sampling
 - v0.4.0 (2020-06-20): capture routerelief: add closed terrain tile mesh builder implementation notes in DEVLOG
+- v0.5.0 (2022-02-07): routerelief: add closed terrain tile mesh builder
+- v0.6.0 (2023-06-28): routerelief: drape closed route ribbon and combine relief build
+- v0.7.0 (2023-07-02): expand routerelief: add binary STL exporter and headless CLI implementation notes in DEVLOG
 
 ## Next milestone
-- v0.5.0: routerelief: add closed terrain tile mesh builder
+- v0.8.0: routerelief: add binary STL exporter and headless CLI
