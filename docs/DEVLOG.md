@@ -6,3 +6,6 @@
 ## v0.7.0 — 2023-07-02
 - expand routerelief: add binary STL exporter and headless CLI implementation notes in DEVLOG
 
+## v0.9.0 — 2025-01-21
+- summarize routerelief: add Blender sidebar add-on and CSV sample track implementation notes in DEVLOG
+
