@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Command-line companion for RouteRelief; builds tiles without opening Blender."""
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -18,6 +19,7 @@ def build_parser():
     parser.add_argument("--relief", type=float, default=4.0, help="terrain relief height in mm")
     parser.add_argument("--resolution", type=int, default=49, help="grid resolution per side")
     parser.add_argument("--ribbon-width", type=float, default=2.4, help="route ribbon width in mm")
+    parser.add_argument("--json", action="store_true", help="print a JSON build report")
     return parser
 
 
@@ -38,7 +40,10 @@ def main(argv=None):
         "stl_bytes": written, "stl_triangles": (written - 84) // 50,
         "terrain": stl_export.mesh_metrics(data["terrain"]), "ribbon": stl_export.mesh_metrics(data["ribbon"]),
     })
-    print(f"Wrote {args.out}: {report['stl_bytes']} bytes, route {report['route_length_m']:.0f} m, {report['route_sections']} ribbon sections")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"Wrote {args.out}: {report['stl_bytes']} bytes, route {report['route_length_m']:.0f} m, {report['route_sections']} ribbon sections, terrain closed={report['terrain']['closed']}, ribbon closed={report['ribbon']['closed']}")
     return 0
 
 
