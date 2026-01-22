@@ -9,3 +9,6 @@
 ## v0.9.0 — 2025-01-21
 - summarize routerelief: add Blender sidebar add-on and CSV sample track implementation notes in DEVLOG
 
+## v0.12.0 — 2026-01-22
+- prepare routerelief: test parsing elevation fields and closed tile meshes implementation notes in DEVLOG
+
