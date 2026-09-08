@@ -12,3 +12,6 @@
 ## v0.12.0 — 2026-01-22
 - prepare routerelief: test parsing elevation fields and closed tile meshes implementation notes in DEVLOG
 
+## v0.14.0 — 2026-09-08
+- outline routerelief: harden coordinate ranges duplicate points and CSV errors implementation notes in DEVLOG
+

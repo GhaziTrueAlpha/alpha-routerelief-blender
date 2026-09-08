@@ -4,15 +4,15 @@
 
 **Stack:** CAD - Blender
 
-**Status:** v0.12.0 development checkpoint (2026-01-22)
+**Status:** v0.14.0 development checkpoint (2026-09-08)
 
 ## Recent checkpoints
-- v0.7.0 (2023-07-02): expand routerelief: add binary STL exporter and headless CLI implementation notes in DEVLOG
-- v0.8.0 (2025-01-09): routerelief: add binary STL exporter and headless CLI
 - v0.9.0 (2025-01-21): summarize routerelief: add Blender sidebar add-on and CSV sample track implementation notes in DEVLOG
 - v0.10.0 (2025-10-08): routerelief: add Blender sidebar add-on and CSV sample track
 - v0.11.0 (2026-01-17): routerelief: add JSON build reports and Blender workflow guide
 - v0.12.0 (2026-01-22): prepare routerelief: test parsing elevation fields and closed tile meshes implementation notes in DEVLOG
+- v0.13.0 (2026-09-05): routerelief: test parsing elevation fields and closed tile meshes
+- v0.14.0 (2026-09-08): outline routerelief: harden coordinate ranges duplicate points and CSV errors implementation notes in DEVLOG
 
 ## Next milestone
-- v0.13.0: routerelief: test parsing elevation fields and closed tile meshes
+- v0.15.0: routerelief: harden coordinate ranges duplicate points and CSV errors
