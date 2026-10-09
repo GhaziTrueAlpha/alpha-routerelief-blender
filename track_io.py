@@ -30,6 +30,8 @@ def _local_name(tag):
 
 
 def _finite_float(text, label):
+    if text is None:
+        raise TrackError(label + " is missing")
     try:
         value = float(str(text).strip())
     except (TypeError, ValueError):
@@ -37,6 +39,21 @@ def _finite_float(text, label):
     if not math.isfinite(value):
         raise TrackError(label + " must be finite")
     return value
+
+
+def _check_latlon(lat, lon, label="track point"):
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        raise TrackError(label + " coordinates are out of range")
+    return lat, lon
+
+
+def _dedupe(points):
+    cleaned = []
+    for point in points:
+        if cleaned and abs(point.lat - cleaned[-1].lat) < 1e-12 and abs(point.lon - cleaned[-1].lon) < 1e-12:
+            continue
+        cleaned.append(point)
+    return tuple(cleaned)
 
 
 def parse_gpx(text):
@@ -54,23 +71,23 @@ def parse_gpx(text):
         if _local_name(node.tag) not in ("trkpt", "rtept"):
             continue
         try:
-            lat = float(node.attrib["lat"])
-            lon = float(node.attrib["lon"])
-        except (KeyError, ValueError):
-            raise TrackError("GPX point needs numeric lat and lon attributes")
-        if not (math.isfinite(lat) and math.isfinite(lon)):
-            raise TrackError("GPX coordinates must be finite")
+            lat = _finite_float(node.attrib["lat"], "latitude")
+            lon = _finite_float(node.attrib["lon"], "longitude")
+        except KeyError:
+            raise TrackError("GPX point needs lat and lon attributes")
+        _check_latlon(lat, lon, "GPX")
         ele_text = None
         for child in node:
             if _local_name(child.tag) == "ele":
                 ele_text = child.text
                 break
-        if ele_text is None or not str(ele_text).strip():
-            raise TrackError("GPX point is missing elevation")
         points.append(TrackPoint(lat, lon, _finite_float(ele_text, "elevation")))
     if len(points) < 2:
         raise TrackError("GPX track needs at least two points")
-    return Track(tuple(points), name)
+    cleaned = _dedupe(points)
+    if len(cleaned) < 2:
+        raise TrackError("GPX track needs at least two distinct points")
+    return Track(cleaned, name)
 
 
 def parse_csv(text):
@@ -95,15 +112,17 @@ def parse_csv(text):
     lon_col = pick(("lon", "lng", "longitude"), "lon")
     ele_col = pick(("ele", "elev", "elevation", "alt", "altitude", "altitude_m"), "ele")
     points = []
-    for row in reader:
-        points.append(TrackPoint(
-            _finite_float(row.get(lat_col), "lat"),
-            _finite_float(row.get(lon_col), "lon"),
-            _finite_float(row.get(ele_col), "elevation"),
-        ))
+    for row_number, row in enumerate(reader, start=2):
+        lat = _finite_float(row.get(lat_col), f"row {row_number} lat")
+        lon = _finite_float(row.get(lon_col), f"row {row_number} lon")
+        _check_latlon(lat, lon, f"CSV row {row_number}")
+        points.append(TrackPoint(lat, lon, _finite_float(row.get(ele_col), f"row {row_number} elevation")))
     if len(points) < 2:
         raise TrackError("CSV track needs at least two data rows")
-    return Track(tuple(points), "route")
+    cleaned = _dedupe(points)
+    if len(cleaned) < 2:
+        raise TrackError("CSV track needs at least two distinct points")
+    return Track(cleaned, "route")
 
 
 def load_track(path):
