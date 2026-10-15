@@ -15,3 +15,6 @@
 ## v0.14.0 — 2026-09-08
 - outline routerelief: harden coordinate ranges duplicate points and CSV errors implementation notes in DEVLOG
 
+## v0.16.0 — 2026-10-15
+- prepare routerelief: harden Blender export fallback and CLI bounds implementation notes in DEVLOG
+
