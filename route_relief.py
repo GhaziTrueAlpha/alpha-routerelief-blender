@@ -37,13 +37,21 @@ def _make_object(name, mesh_data, collection):
     return obj
 
 
-def _export_stl(filepath, objects):
-    for obj in list(bpy.context.selected_objects):
+def _select_only(context, objects):
+    for obj in list(context.selected_objects):
         obj.select_set(False)
     for obj in objects:
         obj.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.export_mesh.stl(filepath=filepath, use_selection=True, global_scale=1.0, use_mesh_modifiers=True)
+    if objects:
+        context.view_layer.objects.active = objects[0]
+
+
+def _export_stl(context, filepath, objects):
+    _select_only(context, objects)
+    if hasattr(bpy.ops.wm, "stl_export"):
+        bpy.ops.wm.stl_export(filepath=filepath, export_selected_objects=True, global_scale=1.0, apply_modifiers=True)
+    else:
+        bpy.ops.export_mesh.stl(filepath=filepath, use_selection=True, global_scale=1.0, use_mesh_modifiers=True)
 
 
 class ROUTERELIEF_OT_build(Operator):
@@ -68,25 +76,28 @@ class ROUTERELIEF_OT_build(Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         collection = context.collection or context.scene.collection
-        terrain = _make_object("RouteRelief_Terrain", data["terrain"], collection)
-        ribbon = _make_object("RouteRelief_Route", data["ribbon"], collection)
-        terrain["route_length_m"] = data["meta"]["route_length_m"]
-        terrain["tile_width_mm"] = data["meta"]["tile_width_mm"]
-        for obj in list(context.selected_objects):
-            obj.select_set(False)
-        terrain.select_set(True)
-        ribbon.select_set(True)
-        context.view_layer.objects.active = terrain
-        if settings.export_stl:
-            target = bpy.path.abspath(settings.stl_path)
-            if not target:
-                self.report({"ERROR"}, "STL export path is empty")
-                return {"CANCELLED"}
-            try:
-                _export_stl(target, [terrain, ribbon])
-            except Exception as exc:
-                self.report({"ERROR"}, "Tile built, STL export failed: " + str(exc))
-                return {"CANCELLED"}
+        created = []
+        try:
+            terrain = _make_object("RouteRelief_Terrain", data["terrain"], collection)
+            created.append(terrain)
+            ribbon = _make_object("RouteRelief_Route", data["ribbon"], collection)
+            created.append(ribbon)
+            terrain["route_length_m"] = data["meta"]["route_length_m"]
+            terrain["tile_width_mm"] = data["meta"]["tile_width_mm"]
+            _select_only(context, [terrain, ribbon])
+            if settings.export_stl:
+                target = bpy.path.abspath(settings.stl_path)
+                if not target:
+                    raise ValueError("STL export path is empty")
+                _export_stl(context, target, [terrain, ribbon])
+        except Exception as exc:
+            for obj in created:
+                mesh = obj.data
+                bpy.data.objects.remove(obj, do_unlink=True)
+                if mesh.users == 0:
+                    bpy.data.meshes.remove(mesh)
+            self.report({"ERROR"}, "RouteRelief failed: " + str(exc))
+            return {"CANCELLED"}
         self.report({"INFO"}, f"Built relief tile with {data['meta']['route_sections']} route sections")
         return {"FINISHED"}
 
@@ -121,7 +132,8 @@ def register():
 
 
 def unregister():
-    del bpy.types.Scene.route_relief_settings
+    if hasattr(bpy.types.Scene, "route_relief_settings"):
+        del bpy.types.Scene.route_relief_settings
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
 

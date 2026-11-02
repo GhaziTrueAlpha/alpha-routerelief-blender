@@ -2,6 +2,7 @@
 """Command-line companion for RouteRelief; builds tiles without opening Blender."""
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -24,8 +25,17 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     try:
+        for label, value, low, high in (
+            ("width", args.width, 40.0, 300.0), ("base", args.base, 0.6, 10.0),
+            ("relief", args.relief, 0.5, 30.0), ("ribbon-width", args.ribbon_width, 0.8, 12.0),
+        ):
+            if not math.isfinite(value) or not low <= value <= high:
+                raise ValueError(f"--{label} must be between {low} and {high}")
+        if not 9 <= args.resolution <= 201:
+            raise ValueError("--resolution must be between 9 and 201")
         track = track_io.load_track(args.track)
         data = relief_mesh.build_relief(
             track, width_mm=args.width, base_mm=args.base, relief_mm=args.relief,
@@ -33,8 +43,7 @@ def main(argv=None):
         )
         written = stl_export.write_stl(args.out, [data["terrain"], data["ribbon"]], header="RouteRelief " + Path(args.track).stem)
     except (track_io.TrackError, relief_mesh.ReliefError, ValueError, OSError) as exc:
-        sys.stderr.write("error: " + str(exc) + "\n")
-        return 2
+        parser.error(str(exc))
     report = dict(data["meta"])
     report.update({
         "stl_bytes": written, "stl_triangles": (written - 84) // 50,
