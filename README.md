@@ -1,18 +1,40 @@
 # RouteRelief for Blender
 
-> Hikers and trail groups want 3D-printable relief keepsakes of a GPX route, not screenshot-traced blobs. RouteRelief turns GPX or CSV tracks into a watertight inverse-distance terrain tile with a draped solid route ribbon, either as a Blender add-on or a headless CLI that exports binary STL.
+Hikers and trail groups want 3D-printable relief keepsakes of a GPX route, not screenshot-traced blobs. RouteRelief turns GPX or CSV tracks into a watertight inverse-distance terrain tile with a draped solid route ribbon, either as a Blender add-on or a headless CLI that exports binary STL.
 
-**Stack:** CAD - Blender
+**Stack:** CAD - Blender  
+**Edition:** Public  
+**Maintainer:** Alpha Insiders
 
-**Status:** v0.17.0 development checkpoint (2026-10-23)
+## Features
+- Parse GPX tracks and CSV files with lat, lon, elevation columns and project them into local metres
+- Build a closed terrain tile from an inverse-distance weighted height field normalized to the requested relief
+- Drape a closed raised route ribbon over the terrain and export both meshes as one binary STL
+- Install as a Blender 3.6/4.x sidebar add-on or run headlessly with JSON build reports
 
-## Recent checkpoints
-- v0.12.0 (2026-01-22): prepare routerelief: test parsing elevation fields and closed tile meshes implementation notes in DEVLOG
-- v0.13.0 (2026-09-05): routerelief: test parsing elevation fields and closed tile meshes
-- v0.14.0 (2026-09-08): outline routerelief: harden coordinate ranges duplicate points and CSV errors implementation notes in DEVLOG
-- v0.15.0 (2026-10-09): routerelief: harden coordinate ranges duplicate points and CSV errors
-- v0.16.0 (2026-10-15): prepare routerelief: harden Blender export fallback and CLI bounds implementation notes in DEVLOG
-- v0.17.0 (2026-10-23): document routerelief: harden Blender export fallback and CLI bounds implementation notes in DEVLOG
+## Quick start
+```bash
+python relief_cli.py samples/ridge-loop.gpx --out ridge.stl --json ; python relief_cli.py samples/canyon-spur.csv --out canyon.stl --width 100 ; python tests/test_route_relief.py
+```
 
-## Next milestone
-- v0.18.0: routerelief: harden Blender export fallback and CLI bounds
+## Project layout
+- `CHANGELOG.md`
+- `LICENSE`
+- `README.md`
+- `VERSION`
+- `docs/DEVLOG.md`
+- `docs/blender-workflow.md`
+- `relief_cli.py`
+- `relief_mesh.py`
+- `route_relief.py`
+- `samples/canyon-spur.csv`
+- `samples/ridge-loop.gpx`
+- `stl_export.py`
+- `tests/test_route_relief.py`
+- `track_io.py`
+
+## Versioning
+This repository follows a versioned commit timeline: each commit in the history records a concrete milestone, starting from 0.1.0 up to v1.0.0. See `CHANGELOG.md` for the full release timeline.
+
+## License
+MIT © 2026 Alpha Insiders
